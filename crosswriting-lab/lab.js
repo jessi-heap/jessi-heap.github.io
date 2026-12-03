@@ -1,0 +1,193 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const store = {
+    get: (k) => { try { return localStorage.getItem(`lab.${k}`); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(`lab.${k}`, v); } catch {} },
+  };
+  const params = new URLSearchParams(location.search);
+  const DEFAULT_URLS = { v1: "https://t.contentsquare.net/uxa/c61760b9fc4fa.js" /* same tag as csq/copy.html */, v2: "" };
+  const tag = params.get("tag") || store.get("tag") || "v2";
+  const urls = { v1: params.get("v1url") || store.get("url-v1") || DEFAULT_URLS.v1, v2: params.get("v2url") || store.get("url-v2") || DEFAULT_URLS.v2 };
+  store.set("tag", tag); store.set("url-v1", urls.v1); store.set("url-v2", urls.v2);
+  const tagUrl = urls[tag];
+  const spy = window.LabSpy;
+
+  // ---- Header: tag switch ----------------------------------------------------------------------------
+  for (const b of document.querySelectorAll("#tagSwitch button")) {
+    b.classList.toggle("on", b.dataset.tag === tag);
+    b.onclick = () => { store.set("tag", b.dataset.tag); const p = new URLSearchParams(location.search); p.delete("tag"); location.search = p; };
+  }
+  $("#url-v1").value = urls.v1; $("#url-v2").value = urls.v2;
+  $("#apply").onclick = () => { store.set("url-v1", $("#url-v1").value.trim()); store.set("url-v2", $("#url-v2").value.trim()); const p = new URLSearchParams(location.search); p.delete("v1url"); p.delete("v2url"); p.delete("tag"); location.search = p; };
+  document.title = `Crosswriting lab (${tag})`;
+
+  // ---- Tabs -------------------------------------------------------------------------------------------
+  for (const b of document.querySelectorAll(".tabs button")) b.onclick = () => {
+    document.querySelectorAll(".tabs button, .pane").forEach((e) => e.classList.remove("on"));
+    b.classList.add("on"); $(`#${b.dataset.pane}`).classList.add("on");
+  };
+
+  // ---- Logs -------------------------------------------------------------------------------------------
+  const stamp = (t) => `${(t / 1000).toFixed(2)}s`;
+  const logLine = (entry) => {
+    const el = document.createElement("div");
+    el.className = `log ${entry.level}`; el.dataset.level = entry.level;
+    el.textContent = `${stamp(entry.t)} [${entry.level}] ${entry.text}`;
+    return el;
+  };
+  const logsPass = (entry) => (entry.level === "action" ? $("#logs-act").checked : $("#logs-all").checked) && (!$("#logs-filter").value || `${entry.level} ${entry.text}`.toLowerCase().includes($("#logs-filter").value.toLowerCase()));
+  const renderLogs = () => { const list = $("#logs-list"); list.replaceChildren(...spy.logs.filter(logsPass).map(logLine)); list.parentElement.scrollTop = list.parentElement.scrollHeight; };
+  const action = (text) => { const entry = { t: performance.now(), level: "action", text }; spy.logs.push(entry); if (logsPass(entry)) $("#logs-list").append(logLine(entry)); };
+  $("#logs-clear").onclick = () => { spy.logs.length = 0; renderLogs(); };
+  for (const id of ["#logs-all", "#logs-act", "#logs-filter"]) $(id).oninput = renderLogs;
+
+  // ---- Network ----------------------------------------------------------------------------------------
+  let selected = null;
+  const isTag = (r) => r.kind !== "other" && r.kind !== "script" || /contentsquare|clicktale|heap/i.test(r.host);
+  const netPass = (r) => (!$("#net-tag").checked || isTag(r)) && (!$("#net-filter").value || `${r.kind} ${r.host} ${r.path} ${r.url}`.toLowerCase().includes($("#net-filter").value.toLowerCase()));
+  const netRow = (r) => {
+    const tr = document.createElement("tr");
+    tr.className = `req k-${r.kind}${r === selected ? " sel" : ""}`;
+    tr.innerHTML = "<td></td><td></td><td></td><td></td><td></td>";
+    [stamp(r.t), r.realm, r.method, r.kind, r.path].forEach((v, i) => (tr.children[i].textContent = v));
+    tr.title = r.url;
+    tr.onclick = () => { selected = r; renderNet(); showDetail(r); };
+    return tr;
+  };
+  const renderNet = () => $("#net-list").replaceChildren(...spy.requests.filter(netPass).map(netRow));
+  const showDetail = (r) => {
+    const rows = Object.entries(r.q).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
+    $("#net-detail").innerHTML = `<h4>${esc(r.method)} ${esc(r.url)}</h4><table>${rows}</table>${r.body ? `<details open><summary>Body</summary><pre>${esc(typeof r.body === "string" ? r.body : JSON.stringify(r.body, null, 2))}</pre></details>` : ""}`;
+  };
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  $("#net-clear").onclick = () => { spy.requests.length = 0; selected = null; $("#net-detail").innerHTML = ""; renderNet(); };
+  $("#net-filter").oninput = renderNet; $("#net-tag").onchange = renderNet;
+  spy.listeners.add((type, entry) => {
+    if (type === "logs") { if (logsPass(entry)) { $("#logs-list").append(logLine(entry)); } }
+    else if (netPass(entry)) $("#net-list").append(netRow(entry));
+  });
+  renderLogs(); renderNet();
+
+  // ---- Config -----------------------------------------------------------------------------------------
+  const decodeCookie = async (v) => {
+    const d = decodeURIComponent(v);
+    if (!d.startsWith("c:")) return d;
+    try {
+      const bytes = Uint8Array.from(atob(d.slice(2)), (c) => c.charCodeAt(0));
+      return `(compressed) ${await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}`;
+    } catch { return d; }
+  };
+  const section = (title, body) => `<details open><summary><b>${esc(title)}</b></summary>${body}</details>`;
+  const json = (v) => `<pre>${esc(JSON.stringify(v, (k, x) => (typeof x === "function" ? "[function]" : x), 2) ?? "undefined")}</pre>`;
+  async function renderConf() {
+    const cookies = await Promise.all(document.cookie.split("; ").filter(Boolean).map(async (c) => { const i = c.indexOf("="); const k = c.slice(0, i); return [k, await decodeCookie(c.slice(i + 1))]; }));
+    const storage = (s) => { try { return Object.fromEntries(Object.keys(s).filter((k) => /cs|heap|uxa/i.test(k) && !k.startsWith("lab.")).map((k) => [k, s.getItem(k)])); } catch { return {}; } };
+    const heapFns = window.heap ? Object.keys(window.heap).filter((k) => typeof window.heap[k] === "function") : null;
+    $("#conf-body").innerHTML =
+      section("Tag", json({ selected: tag, url: tagUrl, started: Boolean(window.heap && !Array.isArray(window.heap)), "heap.appid": window.heap?.appid, "_uxa length": window._uxa?.length, location: location.href })) +
+      section("CS_CONF (project configuration exposed by the tag)", window.CS_CONF ? json(window.CS_CONF) : "<p>No <code>window.CS_CONF</code>. Use “Search the tag script” to read the configuration embedded in the tag file.</p>") +
+      section("window.heap functions", json(heapFns)) +
+      section("Cookies (decoded)", `<table>${cookies.map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("")}</table>`) +
+      section("localStorage / sessionStorage (cs, heap, uxa keys)", json({ localStorage: storage(localStorage), sessionStorage: storage(sessionStorage) })) +
+      section("Sample eventEnricher for the elements on this page", `<pre id="enricher-sample">loading…</pre>`);
+    fetch("enricher-config.json").then((r) => r.text()).then((t) => { const e = $("#enricher-sample"); if (e) e.textContent = t; }).catch(() => {});
+  }
+  $("#conf-refresh").onclick = renderConf;
+  $("#conf-fetch").onclick = async () => {
+    try {
+      const text = await (await nativeFetch(tagUrl)).text();
+      const found = [];
+      for (const key of ["heapEnvironment", "eventEnricher", "collectHierarchy", "identityEncryptionKey", "paProxyDomainUri", "useHttps", "queryParamControl", "sharedContext", "startMode"]) {
+        const re = new RegExp(`["']?${key}["']?\\s*[:=]\\s*(\\{[^{}]*\\}|"[^"]*"|[\\w.]+)`, "g");
+        for (const m of text.matchAll(re)) found.push(`${key}: ${m[1].slice(0, 300)}`);
+      }
+      action(`searched ${tagUrl} (${text.length} chars): ${found.length} config fragments`);
+      $("#conf-body").insertAdjacentHTML("afterbegin", section(`Fragments found in the tag script (${found.length})`, `<pre>${esc(found.join("\n") || "nothing matched; the configuration may be minified or stored differently")}</pre>`));
+    } catch (e) { action(`could not fetch the tag script (${e.message}); open it in a tab instead`); }
+  };
+  const nativeFetch = window.fetch.bind(window);
+  setInterval(() => { if ($("#conf").classList.contains("on")) renderConf(); }, 3000);
+  renderConf();
+
+  // ---- Commands -----------------------------------------------------------------------------------------
+  const parse = (kind, v) => {
+    if (kind === "json") return v.trim() === "" ? undefined : JSON.parse(v);
+    if (kind === "auto") { try { return JSON.parse(v); } catch { return v; } }
+    if (kind === "bool") return Boolean(v);
+    return v;
+  };
+  const heapCall = (name) => (...args) => { if (!window.heap?.[name]) throw new Error(`window.heap.${name} is not available`); return window.heap[name](...args); };
+  const ACTIONS = [
+    { name: "identify", fields: [["identity", "auto", "user@example.com"], ["hash", "bool"]], run: (i, h) => heapCall("identify")(i, h ? { hash: true } : undefined) },
+    { name: "identifyHashed", fields: [["identity", "auto", "user@example.com"]], run: heapCall("identifyHashed") },
+    { name: "resetIdentity", fields: [], run: heapCall("resetIdentity") },
+    { name: "getIdentity", fields: [], run: heapCall("getIdentity") },
+    { name: "addUserProperties", fields: [["properties", "json", '{"plan":"pro","seats":3}']], run: heapCall("addUserProperties") },
+    { name: "addEventProperties", fields: [["properties", "json", '{"visit":"yes","tags":["a","b"]}']], run: heapCall("addEventProperties") },
+    { name: "removeEventProperty", fields: [["name", "text", "visit"]], run: heapCall("removeEventProperty") },
+    { name: "clearEventProperties", fields: [], run: heapCall("clearEventProperties") },
+    { name: "addPageviewProperties", fields: [["properties", "json", '{"page":"p"}']], run: heapCall("addPageviewProperties") },
+    { name: "removePageviewProperty", fields: [["name", "text", "page"]], run: heapCall("removePageviewProperty") },
+    { name: "clearPageviewProperties", fields: [], run: heapCall("clearPageviewProperties") },
+    { name: "track", fields: [["name", "text", "My event"], ["properties", "json", '{"a":1}'], ["source", "text", ""]], run: (n, p, s) => heapCall("track")(...(s ? [n, p ?? {}, s] : p === undefined ? [n] : [n, p])) },
+    { name: "trackPageview", fields: [["url", "text", "/virtual/page?step=2"], ["properties", "json", '{"plan":"pro"}']], run: (u, p) => heapCall("trackPageview")(Object.fromEntries([["url", u || undefined], ["properties", p]].filter(([, v]) => v !== undefined))) },
+    { name: "stopTracking", fields: [["clearState", "bool"]], run: (c) => heapCall("stopTracking")(c || undefined) },
+    { name: "_uxa.push", fields: [["command (JSON array)", "json", '["hidePageTitle"]']], run: (cmd) => (window._uxa = window._uxa || []).push(cmd) },
+  ];
+  const presets = [["hidePageTitle"], ["hidePageTitle", "onNextPageviewOnly"], ["resetHidePageTitle"], ["optout"], ["data-collection:stop"], ["data-collection:start"], ["trackPageview", "/legacy/path"]];
+  const host = $("#actions");
+  for (const a of ACTIONS) {
+    const box = document.createElement("div"); box.className = "act";
+    box.innerHTML = `<div class="row"><b class="mono">${esc(a.name)}</b></div>`;
+    const inputs = a.fields.map(([label, kind, def]) => {
+      const wrap = document.createElement("label"); wrap.textContent = label;
+      const input = document.createElement("input");
+      if (kind === "bool") { input.type = "checkbox"; wrap.prepend(input); } else { input.type = "text"; input.value = def ?? ""; wrap.append(input); }
+      box.append(wrap); return [kind, input];
+    });
+    const go = document.createElement("button"); go.textContent = "Run"; box.querySelector(".row").append(go);
+    go.onclick = () => {
+      try {
+        const args = inputs.map(([kind, input]) => parse(kind, kind === "bool" ? input.checked : input.value));
+        const result = a.run(...args);
+        action(`${a.name}(${args.map((x) => JSON.stringify(x)).join(", ")}) → ${JSON.stringify(result)}`);
+      } catch (e) { action(`${a.name} failed: ${e.message}`); console.error(`${a.name}: ${e.message}`); }
+    };
+    host.append(box);
+  }
+  const quick = document.createElement("div"); quick.className = "act"; quick.innerHTML = `<div class="row"><b>_uxa presets</b></div>`;
+  for (const cmd of presets) { const b = document.createElement("button"); b.textContent = cmd.join(" "); b.onclick = () => { (window._uxa = window._uxa || []).push(cmd); action(`_uxa.push(${JSON.stringify(cmd)})`); }; quick.querySelector(".row").append(b); }
+  host.append(quick);
+
+  // ---- Page behaviours ------------------------------------------------------------------------------------
+  const originalTitle = document.title;
+  $("#nav-push").onclick = () => { history.pushState({}, "", "?virtual=push" + location.hash); action("history.pushState ?virtual=push"); };
+  $("#nav-replace").onclick = () => { history.replaceState({}, "", "?q=1"); action("history.replaceState ?q=1"); };
+  $("#nav-hash").onclick = () => { location.hash = `#h${Date.now() % 1000}`; };
+  $("#title-long").onclick = () => { document.title = "T".repeat(400); action("document.title set to 400 characters"); };
+  $("#title-reset").onclick = () => { document.title = originalTitle; action("document.title restored"); };
+  const shadowHost = $("#ign-host");
+  const root = shadowHost.attachShadow({ mode: "open" });
+  root.innerHTML = `<button id="ign-shadow">inside shadow root of a heap-ignore host</button>`;
+  for (const id of ["btn-plain", "ign-plain"]) $(`#${id}`)?.addEventListener("click", () => console.log(`clicked #${id}`));
+  addEventListener("click", (e) => { const t = e.composedPath()[0]; if (t?.id) action(`click on #${t.id}${e.isTrusted ? "" : " (synthetic)"}`); }, true);
+
+  // ---- Load the tag -------------------------------------------------------------------------------------------
+  if (!tagUrl) {
+    $("#status").textContent = `No ${tag} URL: fill it in above and press Apply.`;
+  } else {
+    // Same pre-load commands as csq/copy.html (custom variables of each scope, setPath), for both tags.
+    const q = (window._uxa = window._uxa || []);
+    q.push(["setCustomVariable", 1, "cvar_default_test", "cvalue"]);
+    q.push(["setCustomVariable", 2, "cvar_page_test", "cvalue", "page"]);
+    q.push(["setCustomVariable", 3, "cvar_nextPageOnly_test", "cvalue", "nextPageOnly"]);
+    q.push(["setCustomVariable", 4, "cvar_visit_test", "cvalue", "visit"]);
+    q.push(["setPath", location.pathname + location.hash.replace("#", "?__")]);
+    const script = document.createElement("script");
+    script.async = true; script.src = tagUrl;
+    script.onload = () => { $("#status").textContent = `${tag} loaded`; action(`tag script loaded: ${tagUrl}`); };
+    script.onerror = () => { $("#status").textContent = `${tag} failed to load`; console.error(`tag script failed to load: ${tagUrl}`); };
+    document.head.append(script);
+    $("#status").textContent = `Loading ${tag}…`;
+  }
+})();

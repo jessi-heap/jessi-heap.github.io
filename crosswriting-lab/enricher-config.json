@@ -1,0 +1,24 @@
+{
+  "click": {
+    "button#een02": {
+      "t": { "een02_text": "#een02-label" },
+      "ex": { "een02_ex": "#een02-yes", "een02_no": "#een02-missing" },
+      "a": { "een02_attr": { "target": "#een02-label", "attribute": "data-x" } },
+      "f": { "een02_f": "#een02-input" }
+    },
+    "button.sc-*": { "t": { "een06": "#een06-label" } },
+    "button#een25": {
+      "a": { "een25_attr": { "target": "#een25-label", "attribute": "data-missing" } },
+      "f": { "een25_text": "#een25-text", "een25_pw": "#een25-pw" }
+    },
+    "button#een30": {
+      "f": { "een30_chk": "#een30-chk", "een30_sel": "#een30-sel", "een30_area": "#een30-area" }
+    },
+    "button#een40": {
+      "t": { "een40_mail": "#een40-mail", "een40_num": "#een40-num" }
+    }
+  },
+  "pageview": {
+    "/products/*": { "t": { "een60": "#een-pv-title" } }
+  }
+}

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crosswriting lab</title>
+  <link rel="stylesheet" href="lab.css">
+  <script src="spy.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Crosswriting lab</h1>
+    <span class="seg" id="tagSwitch"><button data-tag="v1">v1</button><button data-tag="v2">v2</button></span>
+    <label>v1 URL <input type="text" id="url-v1" placeholder="https://t.contentsquare.net/uxa/….js"></label>
+    <label>v2 URL <input type="text" id="url-v2" placeholder="http://localhost:4173/web.js or the v2 project tag"></label>
+    <button id="apply">Apply &amp; reload</button>
+    <span id="status"></span>
+  </header>
+
+  <div class="layout">
+    <main>
+      <p>Test elements for Heap crosswriting. Switch v1/v2 above (the choice and the URLs are remembered; <code>?tag=v2&amp;v2url=…</code> also works).
+         Everything the tag does shows on the right: console output, network calls (bodies decoded), and the configuration.</p>
+
+      <section class="group" id="g-actions"><h2>Heap commands</h2>
+        <div id="actions"></div>
+      </section>
+
+      <section class="group" id="g-clicks"><h2>Interactions and hierarchy</h2>
+        <div class="demo">
+          <div class="row">
+            <button id="btn-plain">Plain button</button>
+            <button id="btn-hier" class="b a hover:bold" y="2" x="1" data-long="long-value-long-value">Classes + attributes</button>
+            <a id="link-plain" href="#anchor">Link to #anchor</a>
+            <a id="link-token" href="/page?token=abcdef1234567890abcdef1234567890">Link with a token</a>
+          </div>
+          <div id="nest-a"><section id="nest-b"><div class="card-x"><button id="nest-target">Nested target</button></div></section></div>
+          <small>Hierarchy (collectHierarchy): nested levels, sorted classes and attributes, `:` classes dropped.</small>
+        </div>
+        <div class="demo">
+          <form id="form-demo" onsubmit="event.preventDefault(); console.log('form submitted')">
+            <div class="row">
+              <input id="f-text" placeholder="text" value="typed">
+              <input id="f-email" type="email" placeholder="email" value="person@example.com">
+              <input id="f-pw" type="password" value="hunter2">
+              <input id="f-date" type="date">
+              <input id="f-tel" type="tel" placeholder="phone">
+            </div>
+            <div class="row">
+              <label><input id="f-chk" type="checkbox" checked> checkbox</label>
+              <label><input type="checkbox" name="grp" value="a" checked> a</label><label><input type="checkbox" name="grp" value="b"> b</label>
+              <label><input type="radio" name="rad" value="r1" checked> r1</label><label><input type="radio" name="rad" value="r2"> r2</label>
+              <select id="f-sel"><option value="">- Select -</option><option value="one">One</option><option value="two" selected>Two</option></select>
+              <textarea id="f-area">long text</textarea>
+              <button type="submit" id="f-submit">Submit</button>
+            </div>
+          </form>
+          <small>Click, change and submit events; field values for the enricher `f` rules; masked kinds (password, email).</small>
+        </div>
+        <div class="demo" id="scroll-box" style="height:80px;overflow:auto"><div style="height:400px">Scrollable box (scroll and hover events)</div></div>
+      </section>
+
+      <section class="group" id="g-ignore"><h2>heap-ignore</h2>
+        <div class="demo">
+          <div class="row">
+            <button id="ign-self" heap-ignore>heap-ignore (self)</button>
+            <span heap-ignore><button id="ign-inside">inside heap-ignore</button></span>
+            <button id="ign-data" data-heap-ignore>data-heap-ignore</button>
+            <button id="ign-plain">plain</button>
+            <span id="ign-host" heap-ignore class="sc-host"></span>
+          </div>
+          <small>Expected (spec): the first two send no event; data-heap-ignore and plain do; a button inside the shadow root of a heap-ignore host sends none. Compare v1/v2.</small>
+        </div>
+      </section>
+
+      <section class="group" id="g-privacy"><h2>Privacy, masking and personal data</h2>
+        <div class="demo">
+          <p data-heap-redact-text id="p-redact">Text with data-heap-redact-text</p>
+          <p data-heap-redact-attributes id="p-redact-attrs" data-secret="s3cret" id-x="1">Element with data-heap-redact-attributes</p>
+          <button id="pd-email" data-contact="someone@example.com" data-ok="plain">Attribute with an email</button>
+          <p id="pd-cc">Credit card 4147000000009999 · phone 2222223334 · 8 digits 12345678 · email person@example.com</p>
+          <p>Long attribute: <button id="pd-long" data-long="vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv">1025-char attribute</button></p>
+        </div>
+      </section>
+
+      <section class="group" id="g-enricher"><h2>Event enricher (rules in the Config tab)</h2>
+        <div class="demo">
+          <span id="een02-label" data-x="attr-value">Label text</span><i id="een02-yes"></i><input id="een02-input" value="typed"><button id="een02">een02</button>
+        </div>
+        <div class="demo">
+          <span id="een06-label">wild</span>
+          <button id="een06a" class="sc-abc">button.sc-abc</button><a id="een06b" class="sc-abc" href="#">a.sc-abc</a><button id="een06c" class="other">button.other</button>
+        </div>
+        <div class="demo">
+          <span id="een25-label">no attribute</span><input id="een25-text" value=""><input id="een25-pw" type="password" value="hunter2"><button id="een25">een25</button>
+        </div>
+        <div class="demo">
+          <input id="een30-chk" type="checkbox" checked>
+          <select id="een30-sel"><option value="one">One</option><option value="two" selected>Two</option></select>
+          <textarea id="een30-area">long text</textarea><button id="een30">een30</button>
+        </div>
+        <div class="demo">
+          <span id="een40-mail">write to person@example.com</span> <span id="een40-num">12345678</span><button id="een40">een40</button>
+        </div>
+        <div class="demo"><span id="een-pv-title">Product page title</span> <small>Pageview rule /products/*: use "trackPageview" with url /products/42.</small></div>
+      </section>
+
+      <section class="group" id="g-nav"><h2>Navigation, title and frames</h2>
+        <div class="demo">
+          <div class="row">
+            <button id="nav-push">pushState /virtual/push</button>
+            <button id="nav-replace">replaceState ?q=1</button>
+            <button id="nav-hash">location.hash</button>
+            <button id="title-long">Long title (400 chars)</button>
+            <button id="title-reset">Restore title</button>
+          </div>
+        </div>
+        <div class="demo">
+          <iframe id="child" src="../iframe.html" title="child frame" style="width:100%;height:140px;border:1px solid var(--line)"></iframe>
+          <small>Same-origin child frame (../iframe.html): tag must be present in it for child-mode behaviour.</small>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <div class="tabs"><button data-pane="logs" class="on">Logs</button><button data-pane="net">Network</button><button data-pane="conf">Config</button></div>
+      <div class="pane on" id="logs">
+        <div class="toolbar"><button id="logs-clear">Clear</button><label><input type="checkbox" id="logs-all" checked> console</label><label><input type="checkbox" id="logs-act" checked> my actions</label><input type="text" id="logs-filter" placeholder="filter"></div>
+        <div id="logs-list" class="mono"></div>
+      </div>
+      <div class="pane" id="net">
+        <div class="toolbar"><button id="net-clear">Clear</button><input type="text" id="net-filter" placeholder="filter (path, host, kind)"><label><input type="checkbox" id="net-tag" checked> tag requests only</label></div>
+        <table><thead><tr><th>t</th><th>realm</th><th>m</th><th>kind</th><th>path</th></tr></thead><tbody id="net-list"></tbody></table>
+        <div id="net-detail"></div>
+      </div>
+      <div class="pane" id="conf">
+        <div class="toolbar"><button id="conf-refresh">Refresh</button><button id="conf-fetch">Search the tag script for the heap/project config</button></div>
+        <div id="conf-body"></div>
+      </div>
+    </aside>
+  </div>
+  <script src="lab.js"></script>
+</body>
+</html>
