@@ -33,3 +33,9 @@ details pre { background: var(--soft); padding: 6px; overflow: auto; max-height:
 .act button small { font-size: 10px; text-transform: uppercase; opacity: .7; margin-right: 4px; }
 .act button.heap { border-color: var(--accent); } .act button.uxa { border-color: var(--ok); }
 .act-legend { font-size: 12px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.chip { border: 1px solid var(--line); border-radius: 12px; padding: 1px 8px; cursor: pointer; background: var(--soft); color: var(--fg); font-size: 12px; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.evt { border-bottom: 1px solid var(--line); padding: 2px 4px; } .evt summary { cursor: pointer; } .evt pre { background: var(--soft); padding: 4px; overflow: auto; max-height: 220px; margin: 2px 0; }
+.evt .n { color: var(--accent); font-weight: 700; margin-right: 6px; }

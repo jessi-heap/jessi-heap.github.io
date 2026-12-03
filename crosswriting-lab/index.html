@@ -115,7 +115,7 @@
     </main>
 
     <aside>
-      <div class="tabs"><button data-pane="logs" class="on">Logs</button><button data-pane="net">Network</button><button data-pane="conf">Config</button></div>
+      <div class="tabs"><button data-pane="logs" class="on">Logs</button><button data-pane="net">Network</button><button data-pane="evt">Events</button><button data-pane="conf">Config</button></div>
       <div class="pane on" id="logs">
         <div class="toolbar"><button id="logs-clear">Clear</button><label><input type="checkbox" id="logs-all" checked> console</label><label><input type="checkbox" id="logs-act" checked> my actions</label><input type="text" id="logs-filter" placeholder="filter"></div>
         <div id="logs-list" class="mono"></div>
@@ -124,6 +124,11 @@
         <div class="toolbar"><button id="net-clear">Clear</button><input type="text" id="net-filter" placeholder="filter (path, host, kind)"><label><input type="checkbox" id="net-tag" checked> tag requests only</label></div>
         <table><thead><tr><th>t</th><th>realm</th><th>m</th><th>kind</th><th>path</th></tr></thead><tbody id="net-list"></tbody></table>
         <div id="net-detail"></div>
+      </div>
+      <div class="pane" id="evt">
+        <div class="toolbar"><button id="evt-clear">Clear</button><input type="text" id="evt-filter" placeholder="search in the event JSON (e.g. a target id, a property)"><button id="evt-all">All</button><button id="evt-none">None</button></div>
+        <div id="evt-chips" class="chips"></div>
+        <div id="evt-list" class="mono"></div>
       </div>
       <div class="pane" id="conf">
         <div class="toolbar"><button id="conf-refresh">Refresh</button><button id="conf-fetch">Search the tag script for the heap/project config</button></div>

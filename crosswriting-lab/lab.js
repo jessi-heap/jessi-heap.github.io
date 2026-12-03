@@ -71,6 +71,45 @@
   });
   renderLogs(); renderNet();
 
+  // ---- Events (the events inside the /v2/events payloads, filterable by type) ---------------------------
+  // The event types of the analytics format (numeric `type`, same in v1 and v2).
+  const TYPE_NAMES = { 0: "RESIZE", 1: "SCROLL", 2: "MOUSEMOVE", 3: "MOUSEDOWN", 4: "MOUSEUP", 5: "CLICK", 6: "MOUSEOVER", 7: "MOUSEOUT", 10: "CHANGE", 11: "FOCUSIN", 12: "FOCUSOUT", 14: "TAP", 15: "KEYDOWN", 16: "KEYUP", 17: "COMMAND", 19: "PERFORMANCE", 20: "DRAG", 21: "FLICK", 22: "KEYBOARD_NAVIGATION", 23: "ZOOM", 24: "VIEWPORT_SCALE", 25: "TEXT_HIGHLIGHT", 30: "DEAD_CLICK", 31: "DEAD_ZOOM", 32: "PAGE_RELOAD", 33: "THRASHED_CURSOR", 34: "BLANK_PAGE", 35: "EXTERNAL_EVENT", 36: "SUBMIT", 37: "CUSTOM_EVENT" };
+  const typeName = (t) => TYPE_NAMES[t] ?? `type ${t}`;
+  const events = [];
+  const offTypes = new Set(); // types hidden by the chips
+  const collect = (value, out) => {
+    if (Array.isArray(value)) value.forEach((v) => collect(v, out));
+    else if (value && typeof value === "object") {
+      if (typeof value.type === "number" && "ts" in value) out.push(value);
+      else Object.values(value).forEach((v) => collect(v, out));
+    }
+  };
+  const evtPass = (e) => !offTypes.has(e.event.type) && (!$("#evt-filter").value || JSON.stringify(e.event).toLowerCase().includes($("#evt-filter").value.toLowerCase()));
+  const evtRow = (e) => {
+    const d = document.createElement("details"); d.className = "evt";
+    const s = document.createElement("summary");
+    const brief = Object.entries(e.event).filter(([k, v]) => k !== "type" && k !== "ts" && typeof v !== "object").map(([k, v]) => `${k}=${String(v).slice(0, 40)}`).join(" ");
+    s.innerHTML = `<span class="n">${esc(typeName(e.event.type))}</span> <span>${esc(stamp(e.t))} ts=${esc(e.event.ts)} ${esc(brief)}</span>`;
+    const pre = document.createElement("pre"); pre.textContent = JSON.stringify(e.event, null, 2);
+    d.append(s, pre); return d;
+  };
+  const renderChips = () => {
+    const counts = new Map(); for (const e of events) counts.set(e.event.type, (counts.get(e.event.type) ?? 0) + 1);
+    $("#evt-chips").replaceChildren(...[...counts].sort((a, b) => a[0] - b[0]).map(([t, n]) => {
+      const b = document.createElement("button"); b.className = `chip${offTypes.has(t) ? "" : " on"}`; b.textContent = `${typeName(t)} ${n}`;
+      b.onclick = () => { if (offTypes.has(t)) offTypes.delete(t); else offTypes.add(t); renderEvents(); }; return b;
+    }));
+  };
+  const renderEvents = () => { renderChips(); $("#evt-list").replaceChildren(...events.filter(evtPass).map(evtRow)); };
+  const addEvents = (req) => { const out = []; collect(req.body, out); for (const event of out) events.push({ t: req.t, event, req }); };
+  spy.requests.filter((r) => r.kind === "events").forEach(addEvents);
+  spy.listeners.add((type, entry) => { if (type === "requests" && entry.kind === "events") { addEvents(entry); renderChips(); const last = events[events.length - 1]; if (last && evtPass(last)) $("#evt-list").append(evtRow(last)); } });
+  $("#evt-clear").onclick = () => { events.length = 0; renderEvents(); };
+  $("#evt-filter").oninput = renderEvents;
+  $("#evt-all").onclick = () => { offTypes.clear(); renderEvents(); };
+  $("#evt-none").onclick = () => { for (const e of events) offTypes.add(e.event.type); renderEvents(); };
+  renderEvents();
+
   // ---- Config -----------------------------------------------------------------------------------------
   const decodeCookie = async (v) => {
     const d = decodeURIComponent(v);
