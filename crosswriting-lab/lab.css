@@ -30,3 +30,6 @@ tr.req { cursor: pointer; } tr.req:hover { background: var(--soft); } tr.sel { b
 .k-pageview { color: var(--accent); } .k-events { color: var(--ok); } .k-identify, .k-userprops { color: var(--warn); }
 details pre { background: var(--soft); padding: 6px; overflow: auto; max-height: 300px; }
 .sc-host { display: inline-block; }
+.act button small { font-size: 10px; text-transform: uppercase; opacity: .7; margin-right: 4px; }
+.act button.heap { border-color: var(--accent); } .act button.uxa { border-color: var(--ok); }
+.act-legend { font-size: 12px; }

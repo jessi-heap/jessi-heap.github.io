@@ -130,22 +130,28 @@
     return v;
   };
   const heapCall = (name) => (...args) => { if (!window.heap?.[name]) throw new Error(`window.heap.${name} is not available`); return window.heap[name](...args); };
+  // Each command: the window.heap function, and the _uxa command(s) doing the same (the spec's names).
+  const drop = (args) => { const out = [...args]; while (out.length && out[out.length - 1] === undefined) out.pop(); return out; };
   const ACTIONS = [
-    { name: "identify", fields: [["identity", "auto", "user@example.com"], ["hash", "bool"]], run: (i, h) => heapCall("identify")(i, h ? { hash: true } : undefined) },
-    { name: "identifyHashed", fields: [["identity", "auto", "user@example.com"]], run: heapCall("identifyHashed") },
-    { name: "resetIdentity", fields: [], run: heapCall("resetIdentity") },
-    { name: "getIdentity", fields: [], run: heapCall("getIdentity") },
-    { name: "addUserProperties", fields: [["properties", "json", '{"plan":"pro","seats":3}']], run: heapCall("addUserProperties") },
-    { name: "addEventProperties", fields: [["properties", "json", '{"visit":"yes","tags":["a","b"]}']], run: heapCall("addEventProperties") },
-    { name: "removeEventProperty", fields: [["name", "text", "visit"]], run: heapCall("removeEventProperty") },
-    { name: "clearEventProperties", fields: [], run: heapCall("clearEventProperties") },
-    { name: "addPageviewProperties", fields: [["properties", "json", '{"page":"p"}']], run: heapCall("addPageviewProperties") },
-    { name: "removePageviewProperty", fields: [["name", "text", "page"]], run: heapCall("removePageviewProperty") },
-    { name: "clearPageviewProperties", fields: [], run: heapCall("clearPageviewProperties") },
-    { name: "track", fields: [["name", "text", "My event"], ["properties", "json", '{"a":1}'], ["source", "text", ""]], run: (n, p, s) => heapCall("track")(...(s ? [n, p ?? {}, s] : p === undefined ? [n] : [n, p])) },
-    { name: "trackPageview", fields: [["url", "text", "/virtual/page?step=2"], ["properties", "json", '{"plan":"pro"}']], run: (u, p) => heapCall("trackPageview")(Object.fromEntries([["url", u || undefined], ["properties", p]].filter(([, v]) => v !== undefined))) },
-    { name: "stopTracking", fields: [["clearState", "bool"]], run: (c) => heapCall("stopTracking")(c || undefined) },
-    { name: "_uxa.push", fields: [["command (JSON array)", "json", '["hidePageTitle"]']], run: (cmd) => (window._uxa = window._uxa || []).push(cmd) },
+    { name: "identify", fields: [["identity", "auto", "user@example.com"], ["hash", "bool"]], heap: (i, h) => heapCall("identify")(i, h ? { hash: true } : undefined), uxa: [["identify", (i, h) => drop(["identify", i, h ? { hash: true } : undefined])]] },
+    { name: "identifyHashed", fields: [["identity", "auto", "user@example.com"]], heap: heapCall("identifyHashed"), uxa: [["identify (hash: true)", (i) => ["identify", i, { hash: true }]]] },
+    { name: "resetIdentity", fields: [], heap: heapCall("resetIdentity"), uxa: [["resetIdentity", () => ["resetIdentity"]]] },
+    { name: "getIdentity", fields: [], heap: heapCall("getIdentity"), uxa: [["getIdentity", () => ["getIdentity"]]] },
+    { name: "addUserProperties", fields: [["properties", "json", '{"plan":"pro","seats":3}']], heap: heapCall("addUserProperties"), uxa: [["addUserProperties", (p) => ["addUserProperties", p]]] },
+    { name: "addEventProperties", fields: [["properties", "json", '{"visit":"yes","tags":["a","b"]}']], heap: heapCall("addEventProperties"), uxa: [["addEventProperties", (p) => ["addEventProperties", p]], ["customProperties:visit:add", (p) => ["customProperties:visit:add", p]]] },
+    { name: "removeEventProperty", fields: [["name", "text", "visit"]], heap: heapCall("removeEventProperty"), uxa: [["removeEventProperty", (n) => ["removeEventProperty", n]], ["customProperties:visit:remove", (n) => ["customProperties:visit:remove", n]]] },
+    { name: "clearEventProperties", fields: [], heap: heapCall("clearEventProperties"), uxa: [["clearEventProperties", () => ["clearEventProperties"]], ["customProperties:visit:clear", () => ["customProperties:visit:clear"]]] },
+    { name: "addPageviewProperties", fields: [["properties", "json", '{"page":"p"}']], heap: heapCall("addPageviewProperties"), uxa: [["addPageviewProperties", (p) => ["addPageviewProperties", p]], ["customProperties:page:add", (p) => ["customProperties:page:add", p]]] },
+    { name: "removePageviewProperty", fields: [["name", "text", "page"]], heap: heapCall("removePageviewProperty"), uxa: [["removePageviewProperty", (n) => ["removePageviewProperty", n]], ["customProperties:page:remove", (n) => ["customProperties:page:remove", n]]] },
+    { name: "clearPageviewProperties", fields: [], heap: heapCall("clearPageviewProperties"), uxa: [["clearPageviewProperties", () => ["clearPageviewProperties"]], ["customProperties:page:clear", () => ["customProperties:page:clear"]]] },
+    { name: "track", fields: [["name", "text", "My event"], ["properties", "json", '{"a":1}'], ["source", "text", ""]],
+      heap: (n, p, s) => heapCall("track")(...(s ? [n, p ?? {}, s] : p === undefined ? [n] : [n, p])),
+      uxa: [["trackEvent", (n, p, s) => ["trackEvent", Object.fromEntries([["name", n], ["properties", p], ["source", s || undefined]].filter(([, v]) => v !== undefined))]]] },
+    { name: "trackPageview", fields: [["url", "text", "/virtual/page?step=2"], ["properties", "json", '{"plan":"pro"}']],
+      heap: (u, p) => heapCall("trackPageview")(Object.fromEntries([["url", u || undefined], ["properties", p]].filter(([, v]) => v !== undefined))),
+      uxa: [["heap.trackPageview", (u, p) => ["heap.trackPageview", Object.fromEntries([["url", u || undefined], ["properties", p]].filter(([, v]) => v !== undefined))]]] },
+    { name: "stopTracking", fields: [["clearState", "bool"]], heap: (c) => heapCall("stopTracking")(c || undefined), uxa: [["optout", () => ["optout"]]] },
+    { name: "raw _uxa.push", fields: [["command (JSON array)", "json", '["hidePageTitle"]']], uxa: [["_uxa.push", (cmd) => cmd]] },
   ];
   const presets = [["hidePageTitle"], ["hidePageTitle", "onNextPageviewOnly"], ["resetHidePageTitle"], ["optout"], ["data-collection:stop"], ["data-collection:start"], ["trackPageview", "/legacy/path"]];
   const host = $("#actions");
@@ -158,14 +164,15 @@
       if (kind === "bool") { input.type = "checkbox"; wrap.prepend(input); } else { input.type = "text"; input.value = def ?? ""; wrap.append(input); }
       box.append(wrap); return [kind, input];
     });
-    const go = document.createElement("button"); go.textContent = "Run"; box.querySelector(".row").append(go);
-    go.onclick = () => {
-      try {
-        const args = inputs.map(([kind, input]) => parse(kind, kind === "bool" ? input.checked : input.value));
-        const result = a.run(...args);
-        action(`${a.name}(${args.map((x) => JSON.stringify(x)).join(", ")}) → ${JSON.stringify(result)}`);
-      } catch (e) { action(`${a.name} failed: ${e.message}`); console.error(`${a.name}: ${e.message}`); }
+    const readArgs = () => inputs.map(([kind, input]) => parse(kind, kind === "bool" ? input.checked : input.value));
+    const row = box.querySelector(".row");
+    const button = (label, kind, run) => {
+      const b = document.createElement("button"); b.innerHTML = `<small>${kind}</small> ${esc(label)}`; b.className = kind === "window.heap" ? "heap" : "uxa"; b.title = kind;
+      b.onclick = () => { try { run(readArgs()); } catch (e) { action(`${a.name} failed: ${e.message}`); console.error(`${a.name}: ${e.message}`); } };
+      row.append(b);
     };
+    if (a.heap) button(`heap.${a.name}()`, "window.heap", (args) => action(`window.heap.${a.name}(${args.map((x) => JSON.stringify(x)).join(", ")}) → ${JSON.stringify(a.heap(...args))}`));
+    for (const [label, build] of a.uxa ?? []) button(label, "_uxa", (args) => { const cmd = build(...args); const r = (window._uxa = window._uxa || []).push(cmd); action(`_uxa.push(${JSON.stringify(cmd)}) → ${JSON.stringify(r)}`); });
     host.append(box);
   }
   const quick = document.createElement("div"); quick.className = "act"; quick.innerHTML = `<div class="row"><b>_uxa presets</b></div>`;
