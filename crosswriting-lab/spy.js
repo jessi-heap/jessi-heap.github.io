@@ -35,16 +35,28 @@
   spy.channel.onmessage = (e) => void record(e.data);
   const report = (realm, method, url, body) => void record({ realm, method, url: String(url), body: typeof body === "string" ? body : null, t: now() });
 
-  const nativeFetch = window.fetch;
-  window.fetch = function (input, init) { report("page", init?.method ?? input?.method ?? "GET", input?.url ?? input, init?.body); return nativeFetch.apply(this, arguments); };
-  const open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open = function (method, url) { this.__lab = { method, url }; return open.apply(this, arguments); };
-  XMLHttpRequest.prototype.send = function (body) { if (this.__lab) report("page", this.__lab.method, this.__lab.url, body); return send.apply(this, arguments); };
-  if (navigator.sendBeacon) { const b = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, d) => { report("page", "BEACON", u, d); return b(u, d); }; }
-  const desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
-  Object.defineProperty(HTMLImageElement.prototype, "src", { ...desc, set(v) { report("page", "IMG", v, null); desc.set.call(this, v); } });
-  const setAttribute = Element.prototype.setAttribute;
-  Element.prototype.setAttribute = function (n, v) { if (this instanceof HTMLImageElement && n === "src") report("page", "IMG", v, null); return setAttribute.apply(this, arguments); };
+  // Patches the network entry points of a window. The tag also reads the natives of a pristine same-origin
+  // iframe (to avoid the page's patches), so every iframe window is patched when its contentWindow is read.
+  const patched = new WeakSet();
+  function install(win) {
+    if (patched.has(win)) return;
+    patched.add(win);
+    const nativeFetch = win.fetch;
+    win.fetch = function (input, init) { report("page", init?.method ?? input?.method ?? "GET", input?.url ?? input, init?.body); return nativeFetch.apply(this, arguments); };
+    const open = win.XMLHttpRequest.prototype.open, send = win.XMLHttpRequest.prototype.send;
+    win.XMLHttpRequest.prototype.open = function (method, url) { this.__lab = { method, url }; return open.apply(this, arguments); };
+    win.XMLHttpRequest.prototype.send = function (body) { if (this.__lab) report("page", this.__lab.method, this.__lab.url, body); return send.apply(this, arguments); };
+    if (win.navigator.sendBeacon) { const b = win.navigator.sendBeacon.bind(win.navigator); win.navigator.sendBeacon = (u, d) => { report("page", "BEACON", u, d); return b(u, d); }; }
+    const desc = Object.getOwnPropertyDescriptor(win.HTMLImageElement.prototype, "src");
+    Object.defineProperty(win.HTMLImageElement.prototype, "src", { ...desc, set(v) { report("page", "IMG", v, null); desc.set.call(this, v); } });
+    const setAttribute = win.Element.prototype.setAttribute;
+    win.Element.prototype.setAttribute = function (n, v) { if (this instanceof win.HTMLImageElement && n === "src") report("page", "IMG", v, null); return setAttribute.apply(this, arguments); };
+  }
+  install(window);
+  const cw = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow");
+  Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", { ...cw, get() { const w = cw.get.call(this); if (w) { try { install(w); } catch {} } return w; } });
+  const cd = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentDocument");
+  Object.defineProperty(HTMLIFrameElement.prototype, "contentDocument", { ...cd, get() { const d = cd.get.call(this); if (d?.defaultView) { try { install(d.defaultView); } catch {} } return d; } });
 
   function workerSpy() {
     const bc = new BroadcastChannel("crosswriting-lab");

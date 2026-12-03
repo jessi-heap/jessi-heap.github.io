@@ -11,6 +11,7 @@
   store.set("tag", tag); store.set("url-v1", urls.v1); store.set("url-v2", urls.v2);
   const tagUrl = urls[tag];
   let enricherRules;
+  let discoveredTracker = "";
   const ENDPOINT_KEYS = ["trackerDomain", "ed", "uxaDomain", "tagDomain", "dynamicConfDomain", "settingsFileUri", "tagVerificationDomain", "malkaRecordingDomain", "malkaQuotaServiceDomain", "staticResourceManagerDomain"];
   $("#tracker-host").value = params.get("tracker") || store.get("tracker") || "";
   const spy = window.LabSpy;
@@ -262,14 +263,17 @@
       // default instead, so give it the same configuration (project-config.json, a copy of the one in
       // https://t.contentsquare.net/uxa/c61760b9fc4fa.js, with the test-only keys set to null).
       // CS_CONF is read over the default configuration. Not set for v1: it would make v1 skip itself.
-      fetch("project-config.json").then((r) => r.json()).then((conf) => {
+      const discover = nativeFetch(tagUrl).then((r) => r.text()).then((text) => { discoveredTracker = /tracker\.localhost:\d+/.exec(text)?.[0] ?? ""; }).catch(() => {});
+      discover.then(() => fetch("project-config.json")).then((r) => r.json()).then((conf) => {
           // Endpoints stay the dev server's (its fake tracker): drop the project's own, so the tag's defaults apply.
           for (const key of ENDPOINT_KEYS) delete conf[key];
-          const host = $("#tracker-host").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+          // The dev server bakes the fake tracker's address (tracker.localhost:<port>) into the tag: read it from the script.
+          const typed = $("#tracker-host").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+          const host = typed || discoveredTracker;
           if (host) conf.paProxyDomainUri = host; else delete conf.paProxyDomainUri;
           conf.eventEnricher = enricherRules;
           window.CS_CONF = conf;
-          action(`CS_CONF set from project-config.json (project c61760b9fc4fa), endpoints left to the fake tracker${host ? `, identity requests to ${host}` : " (no tracker host: identity requests use the default host)"}, eventEnricher added`);
+          action(`CS_CONF set from project-config.json (project c61760b9fc4fa), endpoints left to the fake tracker${host ? `, identity requests to ${host}` : " (no fake tracker found in the tag script and none typed: identity requests use the default host, the real one)"}, eventEnricher added`);
         })
         .catch((e) => console.error(`project-config.json not loaded: ${e.message}`)).finally(loadTag);
     } else loadTag();
