@@ -5,11 +5,14 @@
     set: (k, v) => { try { localStorage.setItem(`lab.${k}`, v); } catch {} },
   };
   const params = new URLSearchParams(location.search);
-  const DEFAULT_URLS = { v1: "https://t.contentsquare.net/uxa/c61760b9fc4fa.js" /* same tag as csq/copy.html */, v2: "" };
+  const DEFAULT_URLS = { v1: "https://t.contentsquare.net/uxa/c61760b9fc4fa.js" /* same tag as csq/copy.html */, v2: "http://localhost:5173/uxa/web.js" };
   const tag = params.get("tag") || store.get("tag") || "v2";
   const urls = { v1: params.get("v1url") || store.get("url-v1") || DEFAULT_URLS.v1, v2: params.get("v2url") || store.get("url-v2") || DEFAULT_URLS.v2 };
   store.set("tag", tag); store.set("url-v1", urls.v1); store.set("url-v2", urls.v2);
   const tagUrl = urls[tag];
+  let enricherRules;
+  const ENDPOINT_KEYS = ["trackerDomain", "ed", "uxaDomain", "tagDomain", "dynamicConfDomain", "settingsFileUri", "tagVerificationDomain", "malkaRecordingDomain", "malkaQuotaServiceDomain", "staticResourceManagerDomain"];
+  $("#tracker-host").value = params.get("tracker") || store.get("tracker") || "";
   const spy = window.LabSpy;
 
   // ---- Header: tag switch ----------------------------------------------------------------------------
@@ -18,7 +21,7 @@
     b.onclick = () => { store.set("tag", b.dataset.tag); const p = new URLSearchParams(location.search); p.delete("tag"); location.search = p; };
   }
   $("#url-v1").value = urls.v1; $("#url-v2").value = urls.v2;
-  $("#apply").onclick = () => { store.set("url-v1", $("#url-v1").value.trim()); store.set("url-v2", $("#url-v2").value.trim()); const p = new URLSearchParams(location.search); p.delete("v1url"); p.delete("v2url"); p.delete("tag"); location.search = p; };
+  $("#apply").onclick = () => { store.set("url-v1", $("#url-v1").value.trim()); store.set("url-v2", $("#url-v2").value.trim()); store.set("tracker", $("#tracker-host").value.trim()); const p = new URLSearchParams(location.search); p.delete("v1url"); p.delete("v2url"); p.delete("tag"); location.search = p; };
   document.title = `Crosswriting lab (${tag})`;
 
   // ---- Tabs -------------------------------------------------------------------------------------------
@@ -79,17 +82,27 @@
   };
   const section = (title, body) => `<details open><summary><b>${esc(title)}</b></summary>${body}</details>`;
   const json = (v) => `<pre>${esc(JSON.stringify(v, (k, x) => (typeof x === "function" ? "[function]" : x), 2) ?? "undefined")}</pre>`;
+  let lastConf = "";
   async function renderConf() {
     const cookies = await Promise.all(document.cookie.split("; ").filter(Boolean).map(async (c) => { const i = c.indexOf("="); const k = c.slice(0, i); return [k, await decodeCookie(c.slice(i + 1))]; }));
     const storage = (s) => { try { return Object.fromEntries(Object.keys(s).filter((k) => /cs|heap|uxa/i.test(k) && !k.startsWith("lab.")).map((k) => [k, s.getItem(k)])); } catch { return {}; } };
     const heapFns = window.heap ? Object.keys(window.heap).filter((k) => typeof window.heap[k] === "function") : null;
-    $("#conf-body").innerHTML =
+    const html =
       section("Tag", json({ selected: tag, url: tagUrl, started: Boolean(window.heap && !Array.isArray(window.heap)), "heap.appid": window.heap?.appid, "_uxa length": window._uxa?.length, location: location.href })) +
       section("CS_CONF (project configuration exposed by the tag)", window.CS_CONF ? json(window.CS_CONF) : "<p>No <code>window.CS_CONF</code>. Use “Search the tag script” to read the configuration embedded in the tag file.</p>") +
       section("window.heap functions", json(heapFns)) +
       section("Cookies (decoded)", `<table>${cookies.map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(v)}</td></tr>`).join("")}</table>`) +
       section("localStorage / sessionStorage (cs, heap, uxa keys)", json({ localStorage: storage(localStorage), sessionStorage: storage(sessionStorage) })) +
       section("Sample eventEnricher for the elements on this page", `<pre id="enricher-sample">loading…</pre>`);
+    if (html === lastConf) return;
+    lastConf = html;
+    const pane = $("#conf"), top = pane.scrollTop;
+    const closed = new Set([...document.querySelectorAll("#conf-body > details:not([open])")].map((d) => d.firstChild.textContent));
+    const pres = [...document.querySelectorAll("#conf-body pre")].map((p) => p.scrollTop);
+    $("#conf-body").innerHTML = html;
+    document.querySelectorAll("#conf-body pre").forEach((p, i) => { p.scrollTop = pres[i] ?? 0; });
+    for (const d of document.querySelectorAll("#conf-body > details")) if (closed.has(d.firstChild.textContent)) d.open = false;
+    pane.scrollTop = top;
     fetch("enricher-config.json").then((r) => r.text()).then((t) => { const e = $("#enricher-sample"); if (e) e.textContent = t; }).catch(() => {});
   }
   $("#conf-refresh").onclick = renderConf;
@@ -183,11 +196,38 @@
     q.push(["setCustomVariable", 3, "cvar_nextPageOnly_test", "cvalue", "nextPageOnly"]);
     q.push(["setCustomVariable", 4, "cvar_visit_test", "cvalue", "visit"]);
     q.push(["setPath", location.pathname + location.hash.replace("#", "?__")]);
+    const loadTag = () => {
     const script = document.createElement("script");
     script.async = true; script.src = tagUrl;
-    script.onload = () => { $("#status").textContent = `${tag} loaded`; action(`tag script loaded: ${tagUrl}`); };
+    script.onload = () => {
+      if (tag === "v1") {
+        // The v1 loader defines CS_CONF, then fetches the real tag, which reads it when it runs: add the rules in between.
+        if (window.CS_CONF) { window.CS_CONF.eventEnricher = enricherRules; action("eventEnricher added to the v1 CS_CONF"); }
+        else console.error("v1: CS_CONF not defined after the loader, eventEnricher not added");
+      }
+      $("#status").textContent = `${tag} loaded`; action(`tag script loaded: ${tagUrl}`); };
     script.onerror = () => { $("#status").textContent = `${tag} failed to load`; console.error(`tag script failed to load: ${tagUrl}`); };
     document.head.append(script);
     $("#status").textContent = `Loading ${tag}…`;
+    };
+    const start = () => {
+    if (tag === "v2") {
+      // v1 carries its project configuration (CS_CONF) in the tag file. The local v2 tag has a test
+      // default instead, so give it the same configuration (project-config.json, a copy of the one in
+      // https://t.contentsquare.net/uxa/c61760b9fc4fa.js, with the test-only keys set to null).
+      // CS_CONF is read over the default configuration. Not set for v1: it would make v1 skip itself.
+      fetch("project-config.json").then((r) => r.json()).then((conf) => {
+          // Endpoints stay the dev server's (its fake tracker): drop the project's own, so the tag's defaults apply.
+          for (const key of ENDPOINT_KEYS) delete conf[key];
+          const host = $("#tracker-host").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+          if (host) conf.paProxyDomainUri = host; else delete conf.paProxyDomainUri;
+          conf.eventEnricher = enricherRules;
+          window.CS_CONF = conf;
+          action(`CS_CONF set from project-config.json (project c61760b9fc4fa), endpoints left to the fake tracker${host ? `, identity requests to ${host}` : " (no tracker host: identity requests use the default host)"}, eventEnricher added`);
+        })
+        .catch((e) => console.error(`project-config.json not loaded: ${e.message}`)).finally(loadTag);
+    } else loadTag();
+    };
+    fetch("enricher-config.json").then((r) => r.json()).then((rules) => { enricherRules = rules; }).catch((e) => console.error(`enricher-config.json not loaded: ${e.message}`)).finally(start);
   }
 })();

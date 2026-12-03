@@ -1,24 +1,90 @@
 {
   "click": {
-    "button#een02": {
-      "t": { "een02_text": "#een02-label" },
-      "ex": { "een02_ex": "#een02-yes", "een02_no": "#een02-missing" },
-      "a": { "een02_attr": { "target": "#een02-label", "attribute": "data-x" } },
-      "f": { "een02_f": "#een02-input" }
-    },
-    "button.sc-*": { "t": { "een06": "#een06-label" } },
-    "button#een25": {
-      "a": { "een25_attr": { "target": "#een25-label", "attribute": "data-missing" } },
-      "f": { "een25_text": "#een25-text", "een25_pw": "#een25-pw" }
-    },
-    "button#een30": {
-      "f": { "een30_chk": "#een30-chk", "een30_sel": "#een30-sel", "een30_area": "#een30-area" }
-    },
-    "button#een40": {
-      "t": { "een40_mail": "#een40-mail", "een40_num": "#een40-num" }
+    "button#enr-click": {
+      "t": {
+        "enr_click_t": "#enr-t"
+      },
+      "f": {
+        "enr_click_f": "#enr-f"
+      },
+      "ex": {
+        "enr_click_ex": "#enr-ex"
+      },
+      "a": {
+        "enr_click_a": {
+          "target": "#enr-t",
+          "attribute": "data-x"
+        }
+      },
+      "s": {
+        "enr_click_s": "#enr-s"
+      }
+    }
+  },
+  "submit": {
+    "form#enr-form": {
+      "t": {
+        "enr_submit_t": "#enr-t"
+      },
+      "f": {
+        "enr_submit_f": "#enr-f"
+      },
+      "ex": {
+        "enr_submit_ex": "#enr-ex"
+      },
+      "a": {
+        "enr_submit_a": {
+          "target": "#enr-t",
+          "attribute": "data-x"
+        }
+      },
+      "s": {
+        "enr_submit_s": "#enr-s"
+      }
+    }
+  },
+  "change": {
+    "input#enr-change": {
+      "t": {
+        "enr_change_t": "#enr-t"
+      },
+      "f": {
+        "enr_change_f": "#enr-f"
+      },
+      "ex": {
+        "enr_change_ex": "#enr-ex"
+      },
+      "a": {
+        "enr_change_a": {
+          "target": "#enr-t",
+          "attribute": "data-x"
+        }
+      },
+      "s": {
+        "enr_change_s": "#enr-s"
+      }
     }
   },
   "pageview": {
-    "/products/*": { "t": { "een60": "#een-pv-title" } }
+    "*": {
+      "t": {
+        "enr_pageview_t": "#enr-t"
+      },
+      "f": {
+        "enr_pageview_f": "#enr-f"
+      },
+      "ex": {
+        "enr_pageview_ex": "#enr-ex"
+      },
+      "a": {
+        "enr_pageview_a": {
+          "target": "#enr-t",
+          "attribute": "data-x"
+        }
+      },
+      "s": {
+        "enr_pageview_s": "#enr-s"
+      }
+    }
   }
 }

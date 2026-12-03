@@ -1,0 +1,177 @@
+{
+  "projectId": 812792,
+  "status": 1,
+  "hostnames": [
+    "jessi-heap.github.io",
+    "mywebcoretest.com"
+  ],
+  "collectionEnabled": true,
+  "useLambdaBuild": true,
+  "useBootstrapFile": true,
+  "isLegacyHJ": false,
+  "useHotjarDNS": false,
+  "trackerDomain": "c.contentsquare.net",
+  "ed": "l.contentsquare.net/log/web",
+  "uxaDomain": "app.contentsquare.com",
+  "tagDomain": "t.contentsquare.net",
+  "dynamicConfDomain": "t.contentsquare.net/settings",
+  "settingsFileUri": "https://t.contentsquare.net/settings/c61760b9fc4fa.json",
+  "tagVerificationDomain": "tcvsapi.contentsquare.com",
+  "tagVerificationEnabled": true,
+  "useMalkaPipeline": 1,
+  "malkaUrlEnabled": 0,
+  "malkaEtrEnabled": 0,
+  "malkaRecordingDomain": "k-aeu1.contentsquare.net",
+  "malkaQuotaServiceDomain": "q-aeu1.contentsquare.net",
+  "useStaticResourceManager": 1,
+  "staticResourceManagerDomain": "srm.ba.contentsquare.net",
+  "paProxyDomainUri": "api.eu.hp.contentsquare.net",
+  "identityEncryptionKey": "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAlL8xaiIUlNZLxrm8XMtTLHMbemquLst2omH6itNokm81n/P/KUJdaAJGopwXDj6TL9zrhnJWrxnyVGI6jEbOSw0RMaLahwVVhwtIuTFtcx6VlsKYEZqn+QBTARMiGR46Z0j6/5+w2x439lFueWn+VADuUBWQ7b+wOozD/SBrUTx2lgv0npyv29OLJvLkeCabUWRNBNErx7R+CZ7LUMt74y2xTuYkDR/hEoApBA7O9WGRrCQ97+Jc74NC84Fmh/VkeyBozV8XHKsT7EUxyPFP61cTh6XUP7F+5hPkE+KlprTkwTGx6P3W4aiUQYwD/klFmSJZ0tPYDUNjSYPOuco0sY8rhihf0ZpfvaMog+JMbieuBMG+xG6+wFifZEh9cXwTVbtIuaKMI7unbgiqJrgL15XzHWEeRluWUEcgBPTACVfQbEq8JYyfRyKEzmGyYcsv/cdFx0FegSRI1hdg516pSKpEefWCUcGEvtCAN/V8aTJWam/Jyci9NFfsuNMfd+lNAgMBAAE=",
+  "sampleRate": 100,
+  "replayRecordingRate": 100,
+  "validationRate": 10,
+  "lastTrackingDraw": null,
+  "visitorCookieTimeout": 34164000000,
+  "crossDomainTracking": 0,
+  "crossDomainSingleIframeTracking": 0,
+  "consentRequired": 1,
+  "allowSubdomains": 1,
+  "secureCookiesEnabled": 0,
+  "cookielessTrackingEnabled": 0,
+  "iframesTracking": 1,
+  "eMerchandisingEnabled": 0,
+  "accessibilityEnabled": 1,
+  "textVisibilityEnabled": 0,
+  "webviewsTrackingEnabled": 0,
+  "eventsApiEnabled": 0,
+  "collectHierarchy": 1,
+  "collectSubmit": 1,
+  "collectTargetText": 1,
+  "startMode": 1,
+  "customHashIdEnabled": 1,
+  "dynamicIdRegex": null,
+  "whitelistedAttributes": null,
+  "urlBlacklist": null,
+  "mouseMoveHeatmapEnabled": 1,
+  "jsErrorsEnabled": 0,
+  "jsCustomErrorsEnabled": 0,
+  "customErrorsEnabled": 0,
+  "apiErrorsEnabled": 0,
+  "replayConsentRequiredForSession": 0,
+  "recordingEncryptionEnabled": 0,
+  "recordingEncryptionPublicKey": null,
+  "recordingEncryptionPublicKeyId": 0,
+  "anonymisationMethod": "replayRecordingUnmaskedUrlRegexRules",
+  "anonymizeDigits": true,
+  "maskMedia": true,
+  "replayRecordingUnmaskedUrlRegex": null,
+  "replayRecordingMaskedUrlRegex": null,
+  "replayRecordingUnmaskedUrlRegexRules": [],
+  "replayRecordingMaskedUrlRegexRules": [],
+  "tagDeploymentMode": "CONTENTSQUARE",
+  "experimental": null,
+  "pathComputationRules": null,
+  "performanceTimingOptions": {
+    "withResource": false
+  },
+  "implementations": [
+    {
+      "template": {
+        "name": "CustomVariable",
+        "args": {
+          "name": "Test datalayer",
+          "index": 1,
+          "scope": [
+            "visit"
+          ],
+          "value": "${$.pageName}",
+          "iterable": "values(window.dataLayer)[?pageName]"
+        }
+      },
+      "triggers": [
+        {
+          "args": {
+            "pageviewTypes": [
+              "natural",
+              "artificial"
+            ]
+          },
+          "name": "BeforePageView"
+        }
+      ]
+    },
+    {
+      "template": {
+        "name": "CustomVariable",
+        "args": {
+          "name": "test_window_cvar",
+          "index": 20,
+          "scope": [
+            "page"
+          ],
+          "value": "${window.testCVar}",
+          "iterable": null
+        }
+      },
+      "triggers": [
+        {
+          "args": {
+            "pageviewTypes": [
+              "artificial",
+              "natural"
+            ]
+          },
+          "name": "BeforePageView"
+        }
+      ]
+    },
+    {
+      "template": {
+        "name": "DynamicVariable",
+        "args": {
+          "key": "20",
+          "type": "String",
+          "value": "${window.testDVar}",
+          "iterable": null
+        }
+      },
+      "triggers": [
+        {
+          "args": {
+            "pageviewTypes": [
+              "artificial",
+              "natural"
+            ]
+          },
+          "name": "BeforePageView"
+        }
+      ]
+    }
+  ],
+  "heapEnvironment": {
+    "env_id": "2967566612",
+    "heap_tag_status": "cs_crosswrites_heap",
+    "heap_storage_location": "eu-west-1"
+  },
+  "migrateHeapMetadata": true,
+  "experiments": {
+    "list": [],
+    "geo": {
+      "country": "US"
+    }
+  },
+  "trackingCodeVerified": true,
+  "embedSingleBundleInTag": false,
+  "customVersion": "d13b5c1686e6e654ee6d7c5f550e104d18508f50",
+  "storeInputData": null,
+  "recordingDomain": null,
+  "apiErrors": null,
+  "triggerSessionReplayEnabled": null,
+  "triggerSessionReplayRegex": null,
+  "asyncSerializerEnabled": null,
+  "pendingInactivityTimeout": null,
+  "voc": null,
+  "isSMB": null,
+  "recordTargetingRules": null,
+  "eventEnricher": null
+}

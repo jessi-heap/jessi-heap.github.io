@@ -13,6 +13,7 @@
     <span class="seg" id="tagSwitch"><button data-tag="v1">v1</button><button data-tag="v2">v2</button></span>
     <label>v1 URL <input type="text" id="url-v1" placeholder="https://t.contentsquare.net/uxa/….js"></label>
     <label>v2 URL <input type="text" id="url-v2" placeholder="http://localhost:4173/web.js or the v2 project tag"></label>
+    <label>v2 fake tracker host <input type="text" id="tracker-host" placeholder="tracker.localhost:PORT (printed by pnpm dev)" style="width:230px"></label>
     <button id="apply">Apply &amp; reload</button>
     <span id="status"></span>
   </header>
@@ -83,26 +84,16 @@
         </div>
       </section>
 
-      <section class="group" id="g-enricher"><h2>Event enricher (rules in the Config tab)</h2>
+      <section class="group" id="g-enricher"><h2>Event enricher (rules in the Config tab; both tags)</h2>
         <div class="demo">
-          <span id="een02-label" data-x="attr-value">Label text</span><i id="een02-yes"></i><input id="een02-input" value="typed"><button id="een02">een02</button>
+          <p>Sources read by every rule: <span id="enr-t" data-x="attr-value">Enricher text</span> · <span id="enr-s">Selector text</span> · <i id="enr-ex">exists</i> · <input id="enr-f" value="field value"></p>
+          <div class="row">
+            <button id="enr-click">click rule (t, f, ex, a, s)</button>
+            <form id="enr-form" onsubmit="event.preventDefault(); console.log('enr-form submitted')"><input id="enr-submit-input" placeholder="submit"><button type="submit">submit rule</button></form>
+            <input id="enr-change" placeholder="change rule: type then blur">
+          </div>
+          <small>Properties: enr_&lt;event&gt;_&lt;t|f|ex|a|s&gt; on click, submit, change; the pageview rule (path "*") puts enr_pageview_* in the pageview body: use trackPageview for more.</small>
         </div>
-        <div class="demo">
-          <span id="een06-label">wild</span>
-          <button id="een06a" class="sc-abc">button.sc-abc</button><a id="een06b" class="sc-abc" href="#">a.sc-abc</a><button id="een06c" class="other">button.other</button>
-        </div>
-        <div class="demo">
-          <span id="een25-label">no attribute</span><input id="een25-text" value=""><input id="een25-pw" type="password" value="hunter2"><button id="een25">een25</button>
-        </div>
-        <div class="demo">
-          <input id="een30-chk" type="checkbox" checked>
-          <select id="een30-sel"><option value="one">One</option><option value="two" selected>Two</option></select>
-          <textarea id="een30-area">long text</textarea><button id="een30">een30</button>
-        </div>
-        <div class="demo">
-          <span id="een40-mail">write to person@example.com</span> <span id="een40-num">12345678</span><button id="een40">een40</button>
-        </div>
-        <div class="demo"><span id="een-pv-title">Product page title</span> <small>Pageview rule /products/*: use "trackPageview" with url /products/42.</small></div>
       </section>
 
       <section class="group" id="g-nav"><h2>Navigation, title and frames</h2>
