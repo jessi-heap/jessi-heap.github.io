@@ -55,6 +55,59 @@
       <p>I have 4444 bags of chips</p>
     </div>
     <button id="click-me">Click me</button>
+    <form id="form-stay" class="my-3" style="max-width: 360px">
+      <h2 class="h5">Form that stays on the page</h2>
+      <div class="mb-2">
+        <label for="stay-name" class="form-label">Name</label>
+        <input type="text" class="form-control" id="stay-name" name="name" />
+      </div>
+      <div class="mb-2">
+        <label for="stay-plan" class="form-label">Plan</label>
+        <select class="form-select" id="stay-plan" name="plan">
+          <option value="free">Free</option>
+          <option value="pro">Pro</option>
+          <option value="enterprise">Enterprise</option>
+        </select>
+      </div>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="stay-newsletter" name="newsletter" />
+        <label class="form-check-label" for="stay-newsletter">Subscribe</label>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit</button>
+      <p id="form-status" class="mt-2 mb-0 text-muted"></p>
+    </form>
+    <form id="form-navigate" class="my-3" style="max-width: 360px" action="thank-you.html" method="get">
+      <h2 class="h5">Form that goes to a new page</h2>
+      <div class="mb-2">
+        <label for="nav-name" class="form-label">Name</label>
+        <input type="text" class="form-control" id="nav-name" name="name" />
+      </div>
+      <div class="mb-2">
+        <label for="nav-plan" class="form-label">Plan</label>
+        <select class="form-select" id="nav-plan" name="plan">
+          <option value="free">Free</option>
+          <option value="pro">Pro</option>
+          <option value="enterprise">Enterprise</option>
+        </select>
+      </div>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="nav-newsletter" name="newsletter" />
+        <label class="form-check-label" for="nav-newsletter">Subscribe</label>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+    <script>
+      // Form 1: log change and submit; submit is prevented so the page stays put.
+      var stayForm = document.getElementById("form-stay");
+      var formStatus = document.getElementById("form-status");
+      stayForm.addEventListener("change", function (e) {
+        formStatus.textContent = "change: " + e.target.name;
+      });
+      stayForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        formStatus.textContent = "submit: " + JSON.stringify(Object.fromEntries(new FormData(stayForm)));
+      });
+    </script>
     <div class="images">
       <img
         src="https://yellowstonewildlifesanctuary.org/wp-content/uploads/2022/11/Raccoon-Cooper-1000W.jpg"
