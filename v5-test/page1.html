@@ -53,9 +53,16 @@
     <!-- Include Heap -->
     <script type="text/javascript">
         window.heapReadyCb=window.heapReadyCb||[],window.heap=window.heap||[],heap.load=function(e,t){window.heap.envId=e,window.heap.clientConfig=t=t||{},window.heap.clientConfig.shouldFetchServerConfig=!1;var a=document.createElement("script");a.type="text/javascript",a.async=!0,a.src="https://cdn.us.heap-api.com/config/"+e+"/heap_config.js";var r=document.getElementsByTagName("script")[0];r.parentNode.insertBefore(a,r);var n=["init","startTracking","stopTracking","track","resetIdentity","identify","getSessionId","getUserId","getIdentity","addUserProperties","addEventProperties","removeEventProperty","clearEventProperties","addAccountProperties","addAdapter","addTransformer","addTransformerFn","onReady",],i=function(e){return function(){var t=Array.prototype.slice.call(arguments,0);window.heapReadyCb.push({name:e,fn:function(){heap[e]&&heap[e].apply(heap,t)}})}};for(let o=0;o<n.length;o++)heap[n[o]]=i(n[o])};
-        heap.load('1711357493', {
-            logLevel: 'trace',
-        });
+        // ?disableTextCapture=true|false sets the client-side disableTextCapture option.
+        // Absent or any other value leaves the option unset.
+        var disableTextCaptureParam = new URLSearchParams(window.location.search).get('disableTextCapture');
+        var heapClientConfig = { logLevel: 'trace' };
+        if (disableTextCaptureParam === 'true' || disableTextCaptureParam === '1') {
+            heapClientConfig.disableTextCapture = true;
+        } else if (disableTextCaptureParam === 'false' || disableTextCaptureParam === '0') {
+            heapClientConfig.disableTextCapture = false;
+        }
+        heap.load('1711357493', heapClientConfig);
 
         function testPageviewProperties (dependencyContainer) {
             if(!window.location.hash) {
