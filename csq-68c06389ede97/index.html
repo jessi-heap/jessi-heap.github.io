@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tiny test site</title>
+    <script async src="https://t.contentsquare.net/uxa/68c06389ede97.js"></script>
+  </head>
+  <body>
+    <h1>Tiny test site</h1>
+    <p>Loads the Contentsquare tag 68c06389ede97.</p>
+    <button id="click-me">Click me</button>
+    <form id="test-form" style="max-width: 320px">
+      <p>
+        <label>Name <input type="text" id="name" name="name" /></label>
+      </p>
+      <p>
+        <label>
+          Plan
+          <select id="plan" name="plan">
+            <option value="free">Free</option>
+            <option value="pro">Pro</option>
+          </select>
+        </label>
+      </p>
+      <p>
+        <label><input type="checkbox" id="subscribe" name="subscribe" /> Subscribe</label>
+      </p>
+      <button type="submit" id="submit-btn">Submit</button>
+      <p id="status"></p>
+    </form>
+    <script>
+      // Shows the last click, change and submit. Submit is prevented so the page stays put.
+      var form = document.getElementById("test-form");
+      var statusEl = document.getElementById("status");
+      form.addEventListener("click", function (e) {
+        statusEl.textContent = "click: " + (e.target.id || e.target.tagName);
+      });
+      form.addEventListener("change", function (e) {
+        statusEl.textContent = "change: " + e.target.name;
+      });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        statusEl.textContent = "submit: " + JSON.stringify(Object.fromEntries(new FormData(form)));
+      });
+    </script>
+    <p><a href="page2.html">Go to page 2</a></p>
+  </body>
+</html>
