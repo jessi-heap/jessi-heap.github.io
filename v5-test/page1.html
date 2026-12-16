@@ -254,6 +254,51 @@
 
     <a href="mailto:blorp@example.com" id="blorpmail">Email Blorp</a>
 
+    <section id="heap-privacy" style="max-width: 480px">
+      <h2>Heap privacy markup</h2>
+
+      <h3>heap-ignore</h3>
+      <p>Heap skips the element and everything inside it.</p>
+      <div heap-ignore>
+        <button id="ignore-btn">Ignored button</button>
+        <p id="ignore-text">Ignored text: card 4147000000009999</p>
+      </div>
+
+      <h3>data-heap-redact-text</h3>
+      <p>Heap captures the click but replaces the text with ****.</p>
+      <div data-heap-redact-text>
+        <button id="redact-text-btn">Redacted text button</button>
+        <p id="redact-text-p">Redacted text: jane@example.com</p>
+      </div>
+
+      <h3>data-heap-redact-attributes</h3>
+      <p>Heap captures the click but drops the listed attributes (here <code>data-account</code> and <code>title</code>).</p>
+      <button
+        id="redact-attrs-btn"
+        data-heap-redact-attributes="data-account,title"
+        data-account="acct-12345"
+        data-plan="pro"
+        title="Secret tooltip"
+      >
+        Redacted attributes button
+      </button>
+
+      <h3>Combined</h3>
+      <div heap-ignore>
+        <div data-heap-redact-text>
+          <button id="combo-btn" data-heap-redact-attributes="data-account" data-account="acct-99">
+            Ignore + redact text + redact attributes
+          </button>
+        </div>
+      </div>
+
+      <h3>Redacted text with a nested button</h3>
+      <div data-heap-redact-text>
+        <span id="nested-redacted">Redacted outer text</span>
+        <button id="nested-btn" data-heap-redact-attributes="id">Nested button (id redacted)</button>
+      </div>
+    </section>
+
     <script>
       errorFn = function(){
         x/y; //should cause error
